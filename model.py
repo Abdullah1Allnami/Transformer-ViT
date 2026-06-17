@@ -66,6 +66,8 @@ class MultiHeadSelfAttention(nn.Module):
     def __init__(self, embed_dim=128, num_heads=8, dropout=0.1):
         super().__init__()
         self.embed_dim = embed_dim
+        # Why Multiple Heads?
+        # Each head focuses on different relationships.
         self.num_heads = num_heads
         self.head_dim = embed_dim // num_heads
         self.scale = 1.0 / math.sqrt(self.head_dim)
