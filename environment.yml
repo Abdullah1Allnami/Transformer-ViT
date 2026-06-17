@@ -1,0 +1,17 @@
+name: vit_env
+channels:
+  - defaults
+  - pytorch
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+    - torch
+    - torchvision
+    - streamlit
+    - flask
+    - numpy
+    - matplotlib
+    - einops
+    - tqdm
+    - scikit-learn

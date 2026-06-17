@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViT Explorer | Vision Transformer Visualizer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header Banner -->
+        <header class="app-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-eye eye-logo"></i>
+                <div class="title-meta">
+                    <h1>Vision Transformer (ViT) Explorer</h1>
+                    <p>Interactive playground to visualize Patch Embeddings and Self-Attention mechanisms from scratch</p>
+                </div>
+            </div>
+            <div class="model-badge-container">
+                <span id="model-status-badge" class="badge badge-warning">Checking model...</span>
+            </div>
+        </header>
+
+        <!-- Main Navigation Tabs -->
+        <nav class="app-tabs">
+            <button class="tab-btn active" data-tab="playground">
+                <i class="fa-solid fa-gamepad"></i> Interactive Visualizer
+            </button>
+            <button class="tab-btn" data-tab="explainer">
+                <i class="fa-solid fa-circle-info"></i> How ViT Works
+            </button>
+
+        </nav>
+
+        <!-- Tab Contents -->
+        <main class="app-content">
+            
+            <!-- 1. PLAYGROUND TAB -->
+            <section id="tab-playground" class="tab-content active">
+                <div class="playground-layout">
+                    <!-- Left Sidebar Controls -->
+                    <aside class="sidebar-controls card">
+                        <h2><i class="fa-solid fa-sliders"></i> Inputs & Controls</h2>
+                        
+                        <!-- Image Selector Options -->
+                        <div class="control-group">
+                            <label>Input Source</label>
+                            <div class="radio-toggle">
+                                <input type="radio" id="src-mnist" name="input-src" value="mnist" checked>
+                                <label for="src-mnist">Random MNIST</label>
+                                
+                                <input type="radio" id="src-upload" name="input-src" value="upload">
+                                <label for="src-upload">Upload Custom</label>
+                            </div>
+                        </div>
+
+                        <!-- MNIST Trigger -->
+                        <div id="mnist-selector-block" class="sub-control-block">
+                            <button id="btn-next-mnist" class="btn btn-primary btn-block">
+                                <i class="fa-solid fa-shuffle animate-spin-hover"></i> Load Random Digit
+                            </button>
+                            <p class="helper-text">Pulls a random digit from the 10,000 MNIST test samples.</p>
+                        </div>
+
+                        <!-- Upload File Block -->
+                        <div id="upload-selector-block" class="sub-control-block hidden">
+                            <div class="drag-drop-zone" id="drop-zone">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <p>Drag & Drop or <span>Browse</span></p>
+                                <input type="file" id="file-input" accept="image/*" class="hidden">
+                            </div>
+                            <p class="helper-text">Images are automatically resized to 28x28 grayscale.</p>
+                        </div>
+
+                        <hr class="divider">
+
+                        <!-- Hyperparameters & Overlays -->
+                        <h3>Visual Hyperparameters</h3>
+                        
+                        <div class="control-group">
+                            <label for="slide-alpha">Overlay Transparency (Alpha): <span id="val-alpha">0.6</span></label>
+                            <input type="range" id="slide-alpha" min="0" max="1" step="0.1" value="0.6">
+                        </div>
+
+                        <div class="control-group">
+                            <label for="select-fusion">Head Fusion Method</label>
+                            <select id="select-fusion">
+                                <option value="mean" selected>Mean (Standard)</option>
+                                <option value="max">Max Activation</option>
+                                <option value="min">Min Attention</option>
+                            </select>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="slide-discard">Attention Pruning (Ratio): <span id="val-discard">0.1</span></label>
+                            <input type="range" id="slide-discard" min="0" max="0.9" step="0.05" value="0.1">
+                            <span class="helper-text">Discards the lowest attention values to highlight focus centroids.</span>
+                        </div>
+                    </aside>
+
+                    <!-- Main Playground Visualizer Panels -->
+                    <div class="visualizer-panels">
+                        
+                        <!-- Prediction Banner Card -->
+                        <div class="card prediction-banner">
+                            <div class="prediction-info">
+                                <div class="info-label">Model Classification Prediction</div>
+                                <div class="predicted-val-container">
+                                    <span id="predicted-digit">-</span>
+                                    <div class="meta-label">
+                                        Confidence: <span id="predict-confidence">0.0%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- True Digit Match Indicator -->
+                            <div id="digit-match-box" class="match-box hidden">
+                                <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Match</span>
+                            </div>
+                            <div id="digit-mismatch-box" class="match-box hidden">
+                                <span class="badge badge-error"><i class="fa-solid fa-circle-xmark"></i> Mismatch</span>
+                            </div>
+                        </div>
+
+                        <!-- Main Grid of Visualizations -->
+                        <div class="visualization-grid">
+                            
+                            <!-- Panel A: Input Digit -->
+                            <div class="card vis-card">
+                                <h3><span class="step-num">1</span> Original Input Digit</h3>
+                                <div class="vis-container">
+                                    <img id="img-input-orig" src="/static/placeholder.png" alt="Input Digit">
+                                </div>
+                                <p class="vis-desc" id="orig-label-txt">Label: Unknown</p>
+                            </div>
+
+                            <!-- Panel B: Patch Decomposition -->
+                            <div class="card vis-card">
+                                <h3><span class="step-num">2</span> Patch Embedded Grid</h3>
+                                <div class="vis-container">
+                                    <img id="img-patches" src="/static/placeholder.png" alt="Patches Grid">
+                                </div>
+                                <p class="vis-desc">Image divided into distinct patches (e.g. 7x7 grid of 4x4 pixels).</p>
+                            </div>
+
+                            <!-- Panel C: Attention Rollout overlay -->
+                            <div class="card vis-card">
+                                <h3><span class="step-num">3</span> Self-Attention Rollout</h3>
+                                <div class="vis-container">
+                                    <img id="img-rollout" src="/static/placeholder.png" alt="Attention Rollout">
+                                </div>
+                                <p class="vis-desc">Heatmap computed recursively across all layers back to the input patches.</p>
+                            </div>
+
+                            <!-- Panel D: Individual Heads Activations -->
+                            <div class="card vis-card">
+                                <h3><span class="step-num">4</span> Heads Attention (Last Layer)</h3>
+                                <div class="vis-container">
+                                    <img id="img-heads" src="/static/placeholder.png" alt="Attention Heads">
+                                </div>
+                                <p class="vis-desc">Individual heads focus on boundaries, shapes, and structural spacing.</p>
+                            </div>
+
+                        </div>
+
+                        <!-- Probabilities Chart Card -->
+                        <div class="card prob-chart-card">
+                            <h3>Classification Probability Distribution (Digits 0-9)</h3>
+                            <div class="prob-bars-container" id="probability-chart-bars">
+                                <!-- Generated Dynamically by JS -->
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 2. EXPLAINER TAB -->
+            <section id="tab-explainer" class="tab-content">
+                <div class="explainer-content card">
+                    <h2>Vision Transformer: Applying NLP Transformers to Computer Vision</h2>
+                    
+                    <div class="grid-2-col">
+                        <div>
+                            <h3>1. The Patch Embedding Step</h3>
+                            <p>Transformers were originally designed for text sequences, where each word is a token. Images are 2D arrays, which lack a direct sequence structure. To solve this, ViT divides the image into non-overlapping patches. If we have a $28 \times 28$ image and a patch size of $4$, we obtain $(28/4) \times (28/4) = 49$ patches, each of size $4 \times 4$.</p>
+                            <p>Each patch is flattened into a vector of size $16$ (pixels). A simple linear projection layer (implemented as a convolutional layer with kernel size and stride equal to the patch size) maps this 16-dimensional vector to the embedding space $D$ (e.g., $64$ dimensions).</p>
+                            
+                            <h3>2. Positional Embeddings & Class Token</h3>
+                            <p>Because self-attention is permutation-invariant, it doesn't naturally understand the ordering of patches. To preserve structural layout, learnable 1D spatial coordinates (Positional Embeddings) are added directly to the projected vectors.</p>
+                            <p>Additionally, a learnable <strong>Class Token (CLS)</strong> is prepended to the sequence of patch embeddings. This token aggregates information from all patches as it flows through the layers. The final state of this token is used to predict the class label.</p>
+                        </div>
+                        
+                        <div class="diagram-panel">
+                            <h3>Transformer Sequence Representation</h3>
+                            <div class="terminal-box">
+<pre>
+[CLS Token] [Patch 1] [Patch 2] ... [Patch 49]
+     │          │         │             │
+     ├──────────┼─────────┼─────────────┤  + 1D Positional Embeddings
+     ▼          ▼         ▼             ▼
+[Embedding 0][Embed 1] [Embed 2] ... [Embed 49]
+     │          │         │             │
+     └──────────┴─────────┴─────────────┘
+                        │
+                        ▼
+            [Multi-Head Self-Attention]
+                        │
+                        ▼
+            [Linear Classifier Head]
+                        │
+                        ▼
+                 Class Output (0-9)
+</pre>
+                            </div>
+                            
+                            <h3>3. Self-Attention Mechanics</h3>
+                            <p>Within the self-attention head, every patch's query vector is compared against all keys. The resulting dot-product matrix determines how much focus (attention) each patch places on other patches. In this playground, the "Attention Rollout" computes how the attention scores flow from the CLS token down through the successive layers, illustrating which features the ViT relies on to classify the digit.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+
+        </main>
+    </div>
+    <!-- Script -->
+    <script src="/static/main.js"></script>
+</body>
+</html>
